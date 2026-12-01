@@ -71,6 +71,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: YETI-Quest-APK
-          path: build/FunMonke.apk
+          path: build/YETI.apk
           if-no-files-found: error
           retention-days: 14
