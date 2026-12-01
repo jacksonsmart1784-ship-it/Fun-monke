@@ -1,0 +1,76 @@
+name: Build Quest APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.7.2"
+  OPENXR_VENDORS_VERSION: "5.1.0-stable"
+
+jobs:
+  build-quest:
+    name: Build standalone Quest APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.1" \
+            "cmdline-tools;latest" \
+            "cmake;3.10.2.4988404" \
+            "ndk;28.1.13356709"
+
+      - name: Install OpenXR vendor plugin
+        run: |
+          curl --fail --location --silent --show-error \
+            "https://github.com/GodotVR/godot_openxr_vendors/releases/download/${OPENXR_VENDORS_VERSION}/godotopenxrvendorsaddon.zip" \
+            --output /tmp/godotopenxrvendorsaddon.zip
+          unzip -q /tmp/godotopenxrvendorsaddon.zip -d /tmp/godotopenxrvendorsaddon
+          mkdir -p addons
+          cp -R /tmp/godotopenxrvendorsaddon/asset/addons/godotopenxrvendors addons/
+
+      - name: Set up Godot and export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          use-dotnet: false
+          include-templates: true
+
+      - name: Import and validate project
+        run: godot --headless --editor --path . --quit --import
+
+      - name: Install Android Gradle build template
+        run: godot --headless --path . --install-android-build-template
+
+      - name: Export Quest APK
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-debug "Android Quest" build/FunMonke.apk
+          test -s build/FunMonke.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FunMonke-Quest-APK
+          path: build/FunMonke.apk
+          if-no-files-found: error
+          retention-days: 14
