@@ -39,6 +39,9 @@ jobs:
             "cmake;3.10.2.4988404" \
             "ndk;28.1.13356709"
 
+      - name: Start Android Debug Bridge
+        run: adb start-server
+
       - name: Install OpenXR vendor plugin
         run: |
           curl --fail --location --silent --show-error \
@@ -55,16 +58,13 @@ jobs:
           use-dotnet: false
           include-templates: true
 
-      - name: Import and validate project
-        run: godot --headless --editor --path . --quit --import
-
-      - name: Install Android Gradle build template
-        run: godot --headless --path . --install-android-build-template
+      - name: Validate project
+        run: godot --headless --path . --quit-after 2
 
       - name: Export Quest APK
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android Quest" build/FunMonke.apk
+          godot --headless --path . --install-android-build-template --export-debug "Android Quest" build/FunMonke.apk
           test -s build/FunMonke.apk
 
       - name: Upload APK artifact
