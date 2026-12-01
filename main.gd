@@ -177,6 +177,15 @@ func _create_player() -> void:
 	_add_player_sphere(player, "YetiChestFur", 0.5, Vector3(0.0, 0.39, -0.31), Color(0.69, 0.86, 0.97), Vector3(0.52, 0.58, 0.22))
 	_add_player_sphere(player, "YetiLeftFoot", 0.15, Vector3(-0.20, 0.12, 0.15), Color(0.76, 0.88, 0.97), Vector3(1.2, 0.55, 1.55))
 	_add_player_sphere(player, "YetiRightFoot", 0.15, Vector3(0.20, 0.12, 0.15), Color(0.76, 0.88, 0.97), Vector3(1.2, 0.55, 1.55))
+	# Give the character a complete lower silhouette instead of floating feet.
+	_add_player_sphere(player, "YetiLeftLeg", 0.19, Vector3(-0.19, 0.22, 0.015), Color(0.82, 0.92, 0.99), Vector3(0.82, 1.45, 0.88))
+	_add_player_sphere(player, "YetiRightLeg", 0.19, Vector3(0.19, 0.22, 0.015), Color(0.82, 0.92, 0.99), Vector3(0.82, 1.45, 0.88))
+	_add_player_sphere(player, "YetiLeftShoulderCap", 0.19, Vector3(-0.39, 0.61, 0.015), Color(0.91, 0.97, 1.0), Vector3(1.1, 1.0, 0.95))
+	_add_player_sphere(player, "YetiRightShoulderCap", 0.19, Vector3(0.39, 0.61, 0.015), Color(0.91, 0.97, 1.0), Vector3(1.1, 1.0, 0.95))
+	# Layered tufts break up the smooth snowball look around the torso.
+	_add_player_sphere(player, "YetiLeftRibFur", 0.14, Vector3(-0.39, 0.32, -0.11), Color(0.78, 0.90, 0.98), Vector3(0.72, 1.2, 0.82))
+	_add_player_sphere(player, "YetiRightRibFur", 0.14, Vector3(0.39, 0.32, -0.11), Color(0.78, 0.90, 0.98), Vector3(0.72, 1.2, 0.82))
+	_add_player_sphere(player, "YetiBellyFur", 0.20, Vector3(0.0, 0.22, -0.29), Color(0.88, 0.95, 1.0), Vector3(1.45, 0.82, 0.55))
 
 	xr_origin = XROrigin3D.new()
 	xr_origin.name = "XROrigin3D"
@@ -200,6 +209,12 @@ func _create_player() -> void:
 	_add_player_sphere(head_visual_root, "YetiLeftInnerEar", 0.065, Vector3(-0.275, -0.025, -0.01), Color(0.43, 0.76, 0.93), Vector3(0.92, 1.1, 0.55))
 	_add_player_sphere(head_visual_root, "YetiRightInnerEar", 0.065, Vector3(0.275, -0.025, -0.01), Color(0.43, 0.76, 0.93), Vector3(0.92, 1.1, 0.55))
 	_add_player_sphere(head_visual_root, "YetiMuzzle", 0.13, Vector3(0.0, -0.17, -0.245), Color(0.69, 0.87, 0.97), Vector3(1.3, 0.78, 0.72))
+	_add_player_sphere(head_visual_root, "YetiJaw", 0.13, Vector3(0.0, -0.235, -0.16), Color(0.80, 0.91, 0.98), Vector3(1.18, 0.72, 0.82))
+	_add_player_sphere(head_visual_root, "YetiLeftBrow", 0.065, Vector3(-0.11, 0.055, -0.255), Color(0.93, 0.98, 1.0), Vector3(1.45, 0.62, 0.82))
+	_add_player_sphere(head_visual_root, "YetiRightBrow", 0.065, Vector3(0.11, 0.055, -0.255), Color(0.93, 0.98, 1.0), Vector3(1.45, 0.62, 0.82))
+	_add_player_sphere(head_visual_root, "YetiMouth", 0.018, Vector3(0.0, -0.225, -0.345), Color(0.045, 0.12, 0.18), Vector3(2.2, 0.65, 0.55))
+	_add_player_sphere(head_visual_root, "YetiLeftLowerCheek", 0.085, Vector3(-0.22, -0.22, -0.16), Color(0.88, 0.95, 1.0), Vector3(0.9, 1.25, 0.82))
+	_add_player_sphere(head_visual_root, "YetiRightLowerCheek", 0.085, Vector3(0.22, -0.22, -0.16), Color(0.88, 0.95, 1.0), Vector3(0.9, 1.25, 0.82))
 	_add_player_sphere(head_visual_root, "YetiLeftEye", 0.052, Vector3(-0.105, -0.015, -0.265), Color(0.70, 0.94, 1.0))
 	_add_player_sphere(head_visual_root, "YetiRightEye", 0.052, Vector3(0.105, -0.015, -0.265), Color(0.70, 0.94, 1.0))
 	_add_player_sphere(head_visual_root, "YetiLeftPupil", 0.024, Vector3(-0.105, -0.015, -0.307), Color(0.025, 0.12, 0.22))
@@ -220,7 +235,7 @@ func _create_player() -> void:
 	left_hand.pose = &"grip"
 	left_hand.show_when_tracked = true
 	xr_origin.add_child(left_hand)
-	left_hand_visual_root = _add_hand_visual(left_hand, Color(0.83, 0.94, 1.0))
+	left_hand_visual_root = _add_hand_visual(left_hand, Color(0.83, 0.94, 1.0), -1.0)
 
 	right_hand = XRController3D.new()
 	right_hand.name = "RightHand"
@@ -228,7 +243,7 @@ func _create_player() -> void:
 	right_hand.pose = &"grip"
 	right_hand.show_when_tracked = true
 	xr_origin.add_child(right_hand)
-	right_hand_visual_root = _add_hand_visual(right_hand, Color(0.83, 0.94, 1.0))
+	right_hand_visual_root = _add_hand_visual(right_hand, Color(0.83, 0.94, 1.0), 1.0)
 
 	hand_probe = SphereShape3D.new()
 	hand_probe.radius = 0.14
@@ -289,8 +304,8 @@ func _add_player_sphere(parent: Node3D, object_name: String, radius: float, loca
 	var sphere := SphereMesh.new()
 	sphere.radius = radius
 	sphere.height = radius * 2.0
-	sphere.radial_segments = 16
-	sphere.rings = 10
+	sphere.radial_segments = 24
+	sphere.rings = 16
 	visual.mesh = sphere
 	visual.position = local_position
 	visual.scale = visual_scale
@@ -299,7 +314,7 @@ func _add_player_sphere(parent: Node3D, object_name: String, radius: float, loca
 	return visual
 
 
-func _add_hand_visual(controller: XRController3D, color: Color) -> Node3D:
+func _add_hand_visual(controller: XRController3D, color: Color, side: float) -> Node3D:
 	# This visual root receives a vertical counter-offset so the hands remain
 	# at their real tracked height while the player's view is height-locked.
 	var visual_root := Node3D.new()
@@ -330,6 +345,20 @@ func _add_hand_visual(controller: XRController3D, color: Color) -> Node3D:
 		finger.position = Vector3(-0.045 + float(i) * 0.045, -0.012, -0.09)
 		visual_root.add_child(finger)
 
+	# A separate thumb gives each tracked hand a readable mitten shape.
+	var thumb := MeshInstance3D.new()
+	thumb.name = "Thumb"
+	var thumb_mesh := SphereMesh.new()
+	thumb_mesh.radius = 0.052
+	thumb_mesh.height = 0.104
+	thumb_mesh.radial_segments = 12
+	thumb_mesh.rings = 8
+	thumb.mesh = thumb_mesh
+	thumb.material_override = _make_material(color.lightened(0.08))
+	thumb.position = Vector3(side * 0.105, -0.005, -0.025)
+	thumb.scale = Vector3(0.85, 0.9, 1.25)
+	visual_root.add_child(thumb)
+
 	return visual_root
 
 
@@ -350,12 +379,13 @@ func _create_neck() -> void:
 func _create_arm(color: Color) -> MeshInstance3D:
 	var arm := MeshInstance3D.new()
 	arm.name = "YetiArm"
-	var cylinder := CylinderMesh.new()
-	cylinder.top_radius = 0.065
-	cylinder.bottom_radius = 0.095
-	cylinder.height = 1.0
-	cylinder.radial_segments = 10
-	arm.mesh = cylinder
+	# Rounded, thicker limbs read as furry Yeti arms rather than wire-thin rods.
+	var capsule := CapsuleMesh.new()
+	capsule.radius = 0.13
+	capsule.height = 1.0
+	capsule.radial_segments = 18
+	capsule.rings = 10
+	arm.mesh = capsule
 	arm.material_override = _make_material(color)
 	player.add_child(arm)
 	return arm
