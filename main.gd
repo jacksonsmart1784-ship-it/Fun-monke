@@ -46,7 +46,7 @@ func _configure_openxr() -> void:
 	if xr_interface.initialize():
 		get_viewport().use_xr = true
 		get_viewport().msaa_3d = Viewport.MSAA_2X
-		print("Fun Monke: OpenXR initialized.")
+		print("YETI: OpenXR initialized.")
 	else:
 		push_warning("OpenXR could not initialize. Check that the app is running on a supported headset.")
 
@@ -147,19 +147,36 @@ func _create_player() -> void:
 	body_shape.position = Vector3(0.0, 0.36, 0.0)
 	player.add_child(body_shape)
 
-	# Low, visible monkey torso aligned with the floor.
+	# Broad, snow-white Yeti torso and shoulders.
 	var torso := MeshInstance3D.new()
-	torso.name = "LowMonkeyBody"
+	torso.name = "YetiBody"
 	var torso_mesh := SphereMesh.new()
 	torso_mesh.radius = 0.5
 	torso_mesh.height = 1.0
-	torso_mesh.radial_segments = 16
-	torso_mesh.rings = 10
+	torso_mesh.radial_segments = 20
+	torso_mesh.rings = 12
 	torso.mesh = torso_mesh
 	torso.position = Vector3(0.0, 0.36, 0.0)
-	torso.scale = Vector3(0.62, 0.48, 0.72)
-	torso.material_override = _make_material(Color(0.48, 0.27, 0.16))
+	torso.scale = Vector3(0.68, 0.56, 0.76)
+	torso.material_override = _make_material(Color(0.84, 0.93, 1.0))
 	player.add_child(torso)
+
+	var shoulders := MeshInstance3D.new()
+	shoulders.name = "YetiShoulders"
+	var shoulder_mesh := SphereMesh.new()
+	shoulder_mesh.radius = 0.5
+	shoulder_mesh.height = 1.0
+	shoulder_mesh.radial_segments = 20
+	shoulder_mesh.rings = 12
+	shoulders.mesh = shoulder_mesh
+	shoulders.position = Vector3(0.0, 0.62, 0.015)
+	shoulders.scale = Vector3(0.82, 0.40, 0.68)
+	shoulders.material_override = _make_material(Color(0.91, 0.97, 1.0))
+	player.add_child(shoulders)
+
+	_add_player_sphere(player, "YetiChestFur", 0.5, Vector3(0.0, 0.39, -0.31), Color(0.69, 0.86, 0.97), Vector3(0.52, 0.58, 0.22))
+	_add_player_sphere(player, "YetiLeftFoot", 0.15, Vector3(-0.20, 0.12, 0.15), Color(0.76, 0.88, 0.97), Vector3(1.2, 0.55, 1.55))
+	_add_player_sphere(player, "YetiRightFoot", 0.15, Vector3(0.20, 0.12, 0.15), Color(0.76, 0.88, 0.97), Vector3(1.2, 0.55, 1.55))
 
 	xr_origin = XROrigin3D.new()
 	xr_origin.name = "XROrigin3D"
@@ -170,22 +187,29 @@ func _create_player() -> void:
 	xr_camera.current = true
 	xr_origin.add_child(xr_camera)
 
-	# Keep the monkey head fixed to the avatar's normal head position.
-	# It is parented to the player origin, NOT the tracked camera, so looking
-	# around cannot move the model away from its body.
+	# Fixed, broad Yeti head: snowy fur, icy-blue face, ears and crown tufts.
+	# The XR view remains anchored at the center of this head.
 	head_visual_root = Node3D.new()
-	head_visual_root.name = "FixedMonkeyHead"
+	head_visual_root.name = "FixedYetiHead"
 	head_visual_root.position = HEAD_VIEW_POSITION
 	player.add_child(head_visual_root)
-	_add_player_sphere(head_visual_root, "Monkey Head", 0.245, Vector3(0.0, -0.075, 0.055), Color(0.48, 0.27, 0.16), Vector3(1.0, 0.96, 0.92))
-	_add_player_sphere(head_visual_root, "Left Ear", 0.105, Vector3(-0.205, -0.035, 0.055), Color(0.48, 0.27, 0.16), Vector3(1.0, 1.12, 0.72))
-	_add_player_sphere(head_visual_root, "Right Ear", 0.105, Vector3(0.205, -0.035, 0.055), Color(0.48, 0.27, 0.16), Vector3(1.0, 1.12, 0.72))
-	_add_player_sphere(head_visual_root, "Muzzle", 0.115, Vector3(0.0, -0.145, -0.125), Color(0.72, 0.48, 0.31), Vector3(1.18, 0.75, 0.78))
-	_add_player_sphere(head_visual_root, "Left Eye", 0.047, Vector3(-0.085, -0.015, -0.165), Color(0.97, 0.94, 0.82))
-	_add_player_sphere(head_visual_root, "Right Eye", 0.047, Vector3(0.085, -0.015, -0.165), Color(0.97, 0.94, 0.82))
-	_add_player_sphere(head_visual_root, "Left Pupil", 0.022, Vector3(-0.085, -0.015, -0.205), Color(0.035, 0.025, 0.02))
-	_add_player_sphere(head_visual_root, "Right Pupil", 0.022, Vector3(0.085, -0.015, -0.205), Color(0.035, 0.025, 0.02))
-	_add_player_sphere(head_visual_root, "Nose", 0.032, Vector3(0.0, -0.115, -0.222), Color(0.12, 0.065, 0.045), Vector3(1.25, 0.8, 0.65))
+	_add_player_sphere(head_visual_root, "YetiHeadFur", 0.30, Vector3(0.0, -0.075, 0.055), Color(0.88, 0.95, 1.0), Vector3(1.10, 1.0, 0.96))
+	_add_player_sphere(head_visual_root, "YetiFaceMask", 0.19, Vector3(0.0, -0.085, -0.16), Color(0.30, 0.68, 0.88), Vector3(1.22, 0.88, 0.62))
+	_add_player_sphere(head_visual_root, "YetiLeftEar", 0.115, Vector3(-0.265, -0.025, 0.045), Color(0.84, 0.93, 1.0), Vector3(1.0, 1.1, 0.72))
+	_add_player_sphere(head_visual_root, "YetiRightEar", 0.115, Vector3(0.265, -0.025, 0.045), Color(0.84, 0.93, 1.0), Vector3(1.0, 1.1, 0.72))
+	_add_player_sphere(head_visual_root, "YetiLeftInnerEar", 0.065, Vector3(-0.275, -0.025, -0.01), Color(0.43, 0.76, 0.93), Vector3(0.92, 1.1, 0.55))
+	_add_player_sphere(head_visual_root, "YetiRightInnerEar", 0.065, Vector3(0.275, -0.025, -0.01), Color(0.43, 0.76, 0.93), Vector3(0.92, 1.1, 0.55))
+	_add_player_sphere(head_visual_root, "YetiMuzzle", 0.13, Vector3(0.0, -0.17, -0.245), Color(0.69, 0.87, 0.97), Vector3(1.3, 0.78, 0.72))
+	_add_player_sphere(head_visual_root, "YetiLeftEye", 0.052, Vector3(-0.105, -0.015, -0.265), Color(0.70, 0.94, 1.0))
+	_add_player_sphere(head_visual_root, "YetiRightEye", 0.052, Vector3(0.105, -0.015, -0.265), Color(0.70, 0.94, 1.0))
+	_add_player_sphere(head_visual_root, "YetiLeftPupil", 0.024, Vector3(-0.105, -0.015, -0.307), Color(0.025, 0.12, 0.22))
+	_add_player_sphere(head_visual_root, "YetiRightPupil", 0.024, Vector3(0.105, -0.015, -0.307), Color(0.025, 0.12, 0.22))
+	_add_player_sphere(head_visual_root, "YetiNose", 0.042, Vector3(0.0, -0.125, -0.355), Color(0.055, 0.15, 0.23), Vector3(1.25, 0.85, 0.65))
+	_add_player_sphere(head_visual_root, "YetiLeftCheekFur", 0.11, Vector3(-0.245, -0.16, -0.105), Color(0.78, 0.90, 0.98), Vector3(0.75, 1.3, 0.7))
+	_add_player_sphere(head_visual_root, "YetiRightCheekFur", 0.11, Vector3(0.245, -0.16, -0.105), Color(0.78, 0.90, 0.98), Vector3(0.75, 1.3, 0.7))
+	_add_player_sphere(head_visual_root, "YetiTopFurLeft", 0.095, Vector3(-0.14, 0.19, 0.04), Color(0.93, 0.98, 1.0), Vector3(0.82, 1.3, 0.82))
+	_add_player_sphere(head_visual_root, "YetiTopFurCenter", 0.10, Vector3(0.0, 0.22, 0.025), Color(0.93, 0.98, 1.0), Vector3(0.85, 1.35, 0.82))
+	_add_player_sphere(head_visual_root, "YetiTopFurRight", 0.095, Vector3(0.14, 0.19, 0.04), Color(0.93, 0.98, 1.0), Vector3(0.82, 1.3, 0.82))
 
 	# A fixed neck bridges the grounded torso and the fixed head.
 	_create_neck()
@@ -196,7 +220,7 @@ func _create_player() -> void:
 	left_hand.pose = &"grip"
 	left_hand.show_when_tracked = true
 	xr_origin.add_child(left_hand)
-	left_hand_visual_root = _add_hand_visual(left_hand, Color(0.2, 0.82, 1.0))
+	left_hand_visual_root = _add_hand_visual(left_hand, Color(0.83, 0.94, 1.0))
 
 	right_hand = XRController3D.new()
 	right_hand.name = "RightHand"
@@ -204,13 +228,13 @@ func _create_player() -> void:
 	right_hand.pose = &"grip"
 	right_hand.show_when_tracked = true
 	xr_origin.add_child(right_hand)
-	right_hand_visual_root = _add_hand_visual(right_hand, Color(1.0, 0.62, 0.22))
+	right_hand_visual_root = _add_hand_visual(right_hand, Color(0.83, 0.94, 1.0))
 
 	hand_probe = SphereShape3D.new()
 	hand_probe.radius = 0.14
 
-	left_arm = _create_arm(Color(0.12, 0.58, 0.78))
-	right_arm = _create_arm(Color(0.82, 0.38, 0.15))
+	left_arm = _create_arm(Color(0.84, 0.93, 1.0))
+	right_arm = _create_arm(Color(0.78, 0.90, 0.99))
 
 	previous_left_local = left_hand.position
 	previous_right_local = right_hand.position
@@ -240,7 +264,7 @@ func _lock_head_view_position() -> void:
 	if xr_origin == null or xr_camera == null:
 		return
 
-	# Freeze the camera at the exact center of the fixed monkey head.
+	# Freeze the camera at the exact center of the fixed Yeti head.
 	# Only position is compensated: HMD pitch, yaw and roll remain tracked.
 	var tracked_head_position := xr_camera.position
 	xr_origin.position = HEAD_VIEW_POSITION - tracked_head_position
@@ -311,21 +335,21 @@ func _add_hand_visual(controller: XRController3D, color: Color) -> Node3D:
 
 func _create_neck() -> void:
 	var neck := MeshInstance3D.new()
-	neck.name = "FixedNeck"
+	neck.name = "YetiNeckFur"
 	var cylinder := CylinderMesh.new()
-	cylinder.top_radius = 0.11
-	cylinder.bottom_radius = 0.16
+	cylinder.top_radius = 0.15
+	cylinder.bottom_radius = 0.20
 	cylinder.height = 0.56
-	cylinder.radial_segments = 12
+	cylinder.radial_segments = 16
 	neck.mesh = cylinder
 	neck.position = Vector3(0.0, 0.91, 0.035)
-	neck.material_override = _make_material(Color(0.48, 0.27, 0.16))
+	neck.material_override = _make_material(Color(0.86, 0.94, 1.0))
 	player.add_child(neck)
 
 
 func _create_arm(color: Color) -> MeshInstance3D:
 	var arm := MeshInstance3D.new()
-	arm.name = "MonkeyArm"
+	arm.name = "YetiArm"
 	var cylinder := CylinderMesh.new()
 	cylinder.top_radius = 0.065
 	cylinder.bottom_radius = 0.095
@@ -521,7 +545,7 @@ func _add_welcome_sign() -> void:
 
 	var title := Label3D.new()
 	title.name = "WelcomeText"
-	title.text = "FUN MONKE"
+	title.text = "YETI"
 	title.font_size = 72
 	title.pixel_size = 0.006
 	title.position = Vector3(0.0, 2.65, -2.02)
