@@ -64,13 +64,13 @@ jobs:
       - name: Export Quest APK
         run: |
           mkdir -p build
-          godot --headless --path . --install-android-build-template --export-debug "Android Quest" build/FunMonke.apk
+          godot --headless --path . --install-android-build-template --export-debug "Android Quest" build/YETI.apk
           test -s build/FunMonke.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FunMonke-Quest-APK
+          name: YETI-Quest-APK
           path: build/FunMonke.apk
           if-no-files-found: error
           retention-days: 14
