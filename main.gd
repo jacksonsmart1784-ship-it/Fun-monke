@@ -121,7 +121,7 @@ func _build_world() -> void:
 func _create_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "PlayerBody"
-	player.position = Vector3(0.0, 0.19, 3.5)
+	player.position = Vector3(0.0, 0.18, 3.5) # feet sit directly on the spawn deck
 	player.collision_layer = PLAYER_LAYER
 	player.collision_mask = WORLD_LAYER
 	player.floor_snap_length = 0.24
@@ -131,11 +131,25 @@ func _create_player() -> void:
 
 	var body_shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.23
-	capsule.height = 1.72
+	capsule.radius = 0.28
+	capsule.height = 0.72
 	body_shape.shape = capsule
-	body_shape.position = Vector3(0.0, 0.86, 0.0)
+	body_shape.position = Vector3(0.0, 0.36, 0.0)
 	player.add_child(body_shape)
+
+	# Low, visible monkey torso aligned with the floor.
+	var torso := MeshInstance3D.new()
+	torso.name = "LowMonkeyBody"
+	var torso_mesh := SphereMesh.new()
+	torso_mesh.radius = 0.5
+	torso_mesh.height = 1.0
+	torso_mesh.radial_segments = 16
+	torso_mesh.rings = 10
+	torso.mesh = torso_mesh
+	torso.position = Vector3(0.0, 0.36, 0.0)
+	torso.scale = Vector3(0.62, 0.48, 0.72)
+	torso.material_override = _make_material(Color(0.48, 0.27, 0.16))
+	player.add_child(torso)
 
 	xr_origin = XROrigin3D.new()
 	xr_origin.name = "XROrigin3D"
@@ -255,12 +269,12 @@ func _physics_process(delta: float) -> void:
 
 	previous_left_local = left_hand.position
 	previous_right_local = right_hand.position
-	_update_arm(left_arm, xr_origin.to_global(Vector3(-0.24, 1.18, 0.02)), left_hand)
-	_update_arm(right_arm, xr_origin.to_global(Vector3(0.24, 1.18, 0.02)), right_hand)
+	_update_arm(left_arm, xr_origin.to_global(Vector3(-0.24, 0.62, 0.02)), left_hand)
+	_update_arm(right_arm, xr_origin.to_global(Vector3(0.24, 0.62, 0.02)), right_hand)
 
 	if player.global_position.y < -8.0:
 		player.velocity = Vector3.ZERO
-		player.global_position = Vector3(0.0, 0.2, 3.5)
+		player.global_position = Vector3(0.0, 0.18, 3.5)
 
 
 func _hand_touches_world(controller: XRController3D) -> bool:
