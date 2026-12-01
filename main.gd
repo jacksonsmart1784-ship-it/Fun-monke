@@ -8,6 +8,7 @@ const GRAVITY: float = 9.8
 const SNAP_TURN_ANGLE: float = deg_to_rad(45.0)
 const SNAP_TURN_THRESHOLD: float = 0.7
 const SNAP_TURN_RELEASE: float = 0.25
+const HEAD_VIEW_HEIGHT: float = 1.48
 
 var player: CharacterBody3D
 var xr_origin: XROrigin3D
@@ -23,11 +24,14 @@ var previous_right_local: Vector3 = Vector3.ZERO
 var hand_samples_ready: bool = false
 var snap_turn_armed: bool = true
 var head_visual_root: Node3D
-var neck_visual: MeshInstance3D
+var left_hand_visual_root: Node3D
+var right_hand_visual_root: Node3D
 
 
 func _ready() -> void:
 	Engine.physics_ticks_per_second = 90
+	# Apply the vertical head lock after the XR camera has updated its tracked pose.
+	process_priority = 100
 	_configure_openxr()
 	_build_world()
 	_create_player()
@@ -171,8 +175,8 @@ func _create_player() -> void:
 	# around cannot move the model away from its body.
 	head_visual_root = Node3D.new()
 	head_visual_root.name = "FixedMonkeyHead"
-	head_visual_root.position = Vector3(0.0, 1.48, 0.055)
-	xr_origin.add_child(head_visual_root)
+	head_visual_root.position = Vector3(0.0, HEAD_VIEW_HEIGHT, 0.055)
+	player.add_child(head_visual_root)
 	_add_player_sphere(head_visual_root, "Monkey Head", 0.245, Vector3(0.0, -0.075, 0.055), Color(0.48, 0.27, 0.16), Vector3(1.0, 0.96, 0.92))
 	_add_player_sphere(head_visual_root, "Left Ear", 0.105, Vector3(-0.205, -0.035, 0.055), Color(0.48, 0.27, 0.16), Vector3(1.0, 1.12, 0.72))
 	_add_player_sphere(head_visual_root, "Right Ear", 0.105, Vector3(0.205, -0.035, 0.055), Color(0.48, 0.27, 0.16), Vector3(1.0, 1.12, 0.72))
@@ -192,7 +196,7 @@ func _create_player() -> void:
 	left_hand.pose = &"grip"
 	left_hand.show_when_tracked = true
 	xr_origin.add_child(left_hand)
-	_add_hand_visual(left_hand, Color(0.2, 0.82, 1.0))
+	left_hand_visual_root = _add_hand_visual(left_hand, Color(0.2, 0.82, 1.0))
 
 	right_hand = XRController3D.new()
 	right_hand.name = "RightHand"
@@ -200,7 +204,7 @@ func _create_player() -> void:
 	right_hand.pose = &"grip"
 	right_hand.show_when_tracked = true
 	xr_origin.add_child(right_hand)
-	_add_hand_visual(right_hand, Color(1.0, 0.62, 0.22))
+	right_hand_visual_root = _add_hand_visual(right_hand, Color(1.0, 0.62, 0.22))
 
 	hand_probe = SphereShape3D.new()
 	hand_probe.radius = 0.14
@@ -228,6 +232,33 @@ func _handle_snap_turn() -> void:
 		snap_turn_armed = false
 
 
+func _process(_delta: float) -> void:
+	_lock_head_view_height()
+
+
+func _lock_head_view_height() -> void:
+	if xr_origin == null or xr_camera == null:
+		return
+
+	# Keep the camera at a constant height inside the fixed avatar head.
+	# Horizontal head movement and head rotation remain fully tracked.
+	var tracked_head_y := xr_camera.position.y
+	xr_origin.position.y = HEAD_VIEW_HEIGHT - tracked_head_y
+
+	# XROrigin's vertical correction also affects tracked controller nodes.
+	# Counter-offset only their rendered hand meshes, preserving true hand height.
+	var hand_visual_correction := tracked_head_y - HEAD_VIEW_HEIGHT
+	if left_hand_visual_root != null:
+		left_hand_visual_root.position.y = hand_visual_correction
+	if right_hand_visual_root != null:
+		right_hand_visual_root.position.y = hand_visual_correction
+
+
+func _corrected_hand_world_position(hand: XRController3D) -> Vector3:
+	var vertical_correction := xr_camera.position.y - HEAD_VIEW_HEIGHT
+	return hand.global_position + xr_origin.global_basis * Vector3(0.0, vertical_correction, 0.0)
+
+
 func _add_player_sphere(parent: Node3D, object_name: String, radius: float, local_position: Vector3, color: Color, visual_scale: Vector3 = Vector3.ONE) -> MeshInstance3D:
 	var visual := MeshInstance3D.new()
 	visual.name = object_name
@@ -244,7 +275,13 @@ func _add_player_sphere(parent: Node3D, object_name: String, radius: float, loca
 	return visual
 
 
-func _add_hand_visual(controller: XRController3D, color: Color) -> void:
+func _add_hand_visual(controller: XRController3D, color: Color) -> Node3D:
+	# This visual root receives a vertical counter-offset so the hands remain
+	# at their real tracked height while the player's view is height-locked.
+	var visual_root := Node3D.new()
+	visual_root.name = "TrackedHandVisual"
+	controller.add_child(visual_root)
+
 	var palm := MeshInstance3D.new()
 	palm.name = "Palm"
 	var sphere := SphereMesh.new()
@@ -254,7 +291,7 @@ func _add_hand_visual(controller: XRController3D, color: Color) -> void:
 	sphere.rings = 8
 	palm.mesh = sphere
 	palm.material_override = _make_material(color)
-	controller.add_child(palm)
+	visual_root.add_child(palm)
 
 	# Three small rounded fingertips make the hands readable in-headset.
 	for i in range(3):
@@ -267,7 +304,9 @@ func _add_hand_visual(controller: XRController3D, color: Color) -> void:
 		finger.mesh = finger_mesh
 		finger.material_override = _make_material(color.lightened(0.12))
 		finger.position = Vector3(-0.045 + float(i) * 0.045, -0.012, -0.09)
-		controller.add_child(finger)
+		visual_root.add_child(finger)
+
+	return visual_root
 
 
 func _create_neck() -> void:
@@ -342,8 +381,8 @@ func _physics_process(delta: float) -> void:
 
 	previous_left_local = left_hand.position
 	previous_right_local = right_hand.position
-	_update_arm(left_arm, xr_origin.to_global(Vector3(-0.24, 0.62, 0.02)), left_hand)
-	_update_arm(right_arm, xr_origin.to_global(Vector3(0.24, 0.62, 0.02)), right_hand)
+	_update_arm(left_arm, player.to_global(Vector3(-0.24, 0.62, 0.02)), left_hand)
+	_update_arm(right_arm, player.to_global(Vector3(0.24, 0.62, 0.02)), right_hand)
 
 	if player.global_position.y < -8.0:
 		player.velocity = Vector3.ZERO
@@ -353,7 +392,7 @@ func _physics_process(delta: float) -> void:
 func _hand_touches_world(controller: XRController3D) -> bool:
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = hand_probe
-	query.transform = Transform3D(Basis.IDENTITY, controller.global_position)
+	query.transform = Transform3D(Basis.IDENTITY, _corrected_hand_world_position(controller))
 	query.collision_mask = WORLD_LAYER
 	query.collide_with_areas = false
 	query.collide_with_bodies = true
@@ -368,7 +407,7 @@ func _update_arm(arm: MeshInstance3D, shoulder: Vector3, hand: XRController3D) -
 		return
 
 	arm.visible = true
-	var direction := hand.global_position - shoulder
+	var direction := _corrected_hand_world_position(hand) - shoulder
 	var length := direction.length()
 	if length < 0.05:
 		return
