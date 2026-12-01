@@ -1,4 +1,4 @@
-name: Build Quest APK
+name: YETI
 
 on:
   push:
@@ -14,7 +14,7 @@ env:
 
 jobs:
   build-quest:
-    name: Build standalone Quest APK
+    name: Build YETI
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -61,16 +61,16 @@ jobs:
       - name: Validate project
         run: godot --headless --path . --quit-after 2
 
-      - name: Export Quest APK
+      - name: Export YETI APK
         run: |
           mkdir -p build
           godot --headless --path . --install-android-build-template --export-debug "Android Quest" build/YETI.apk
           test -s build/YETI.apk
 
-      - name: Upload APK artifact
+      - name: Upload YETI
         uses: actions/upload-artifact@v4
         with:
-          name: YETI-Quest-APK
+          name: YETI
           path: build/YETI.apk
           if-no-files-found: error
           retention-days: 14
