@@ -8,7 +8,7 @@ const GRAVITY: float = 9.8
 const SNAP_TURN_ANGLE: float = deg_to_rad(45.0)
 const SNAP_TURN_THRESHOLD: float = 0.7
 const SNAP_TURN_RELEASE: float = 0.25
-const HEAD_VIEW_HEIGHT: float = 1.48
+const HEAD_VIEW_POSITION: Vector3 = Vector3(0.0, 1.48, 0.055)
 
 var player: CharacterBody3D
 var xr_origin: XROrigin3D
@@ -30,7 +30,7 @@ var right_hand_visual_root: Node3D
 
 func _ready() -> void:
 	Engine.physics_ticks_per_second = 90
-	# Apply the vertical head lock after the XR camera has updated its tracked pose.
+	# Apply the fixed in-head camera position after XR tracking updates.
 	process_priority = 100
 	_configure_openxr()
 	_build_world()
@@ -175,7 +175,7 @@ func _create_player() -> void:
 	# around cannot move the model away from its body.
 	head_visual_root = Node3D.new()
 	head_visual_root.name = "FixedMonkeyHead"
-	head_visual_root.position = Vector3(0.0, HEAD_VIEW_HEIGHT, 0.055)
+	head_visual_root.position = HEAD_VIEW_POSITION
 	player.add_child(head_visual_root)
 	_add_player_sphere(head_visual_root, "Monkey Head", 0.245, Vector3(0.0, -0.075, 0.055), Color(0.48, 0.27, 0.16), Vector3(1.0, 0.96, 0.92))
 	_add_player_sphere(head_visual_root, "Left Ear", 0.105, Vector3(-0.205, -0.035, 0.055), Color(0.48, 0.27, 0.16), Vector3(1.0, 1.12, 0.72))
@@ -233,30 +233,30 @@ func _handle_snap_turn() -> void:
 
 
 func _process(_delta: float) -> void:
-	_lock_head_view_height()
+	_lock_head_view_position()
 
 
-func _lock_head_view_height() -> void:
+func _lock_head_view_position() -> void:
 	if xr_origin == null or xr_camera == null:
 		return
 
-	# Keep the camera at a constant height inside the fixed avatar head.
-	# Horizontal head movement and head rotation remain fully tracked.
-	var tracked_head_y := xr_camera.position.y
-	xr_origin.position.y = HEAD_VIEW_HEIGHT - tracked_head_y
+	# Freeze the camera at the exact center of the fixed monkey head.
+	# Only position is compensated: HMD pitch, yaw and roll remain tracked.
+	var tracked_head_position := xr_camera.position
+	xr_origin.position = HEAD_VIEW_POSITION - tracked_head_position
 
-	# XROrigin's vertical correction also affects tracked controller nodes.
-	# Counter-offset only their rendered hand meshes, preserving true hand height.
-	var hand_visual_correction := tracked_head_y - HEAD_VIEW_HEIGHT
+	# Moving the XR origin also moves controller nodes. Counter-offset the
+	# rendered hands so they remain at their real tracked world positions.
+	var hand_visual_correction := tracked_head_position - HEAD_VIEW_POSITION
 	if left_hand_visual_root != null:
-		left_hand_visual_root.position.y = hand_visual_correction
+		left_hand_visual_root.position = hand_visual_correction
 	if right_hand_visual_root != null:
-		right_hand_visual_root.position.y = hand_visual_correction
+		right_hand_visual_root.position = hand_visual_correction
 
 
 func _corrected_hand_world_position(hand: XRController3D) -> Vector3:
-	var vertical_correction := xr_camera.position.y - HEAD_VIEW_HEIGHT
-	return hand.global_position + xr_origin.global_basis * Vector3(0.0, vertical_correction, 0.0)
+	var tracking_correction := xr_camera.position - HEAD_VIEW_POSITION
+	return hand.global_position + xr_origin.global_basis * tracking_correction
 
 
 func _add_player_sphere(parent: Node3D, object_name: String, radius: float, local_position: Vector3, color: Color, visual_scale: Vector3 = Vector3.ONE) -> MeshInstance3D:
@@ -412,8 +412,9 @@ func _update_arm(arm: MeshInstance3D, shoulder: Vector3, hand: XRController3D) -
 	if length < 0.05:
 		return
 
+	var corrected_hand_position := _corrected_hand_world_position(hand)
 	var basis := Basis(Quaternion(Vector3.UP, direction.normalized())).scaled(Vector3(1.0, length, 1.0))
-	arm.global_transform = Transform3D(basis, (shoulder + hand.global_position) * 0.5)
+	arm.global_transform = Transform3D(basis, (shoulder + corrected_hand_position) * 0.5)
 
 
 func _add_box(object_name: String, center: Vector3, size: Vector3, color: Color) -> StaticBody3D:
