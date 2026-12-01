@@ -5,6 +5,9 @@ const PLAYER_LAYER: int = 2
 const MAX_HAND_STEP: float = 0.38
 const MAX_RUN_SPEED: float = 8.0
 const GRAVITY: float = 9.8
+const SNAP_TURN_ANGLE: float = deg_to_rad(45.0)
+const SNAP_TURN_THRESHOLD: float = 0.7
+const SNAP_TURN_RELEASE: float = 0.25
 
 var player: CharacterBody3D
 var xr_origin: XROrigin3D
@@ -18,6 +21,7 @@ var hand_probe: SphereShape3D
 var previous_left_local: Vector3 = Vector3.ZERO
 var previous_right_local: Vector3 = Vector3.ZERO
 var hand_samples_ready: bool = false
+var snap_turn_armed: bool = true
 
 
 func _ready() -> void:
@@ -151,6 +155,17 @@ func _create_player() -> void:
 	torso.material_override = _make_material(Color(0.48, 0.27, 0.16))
 	player.add_child(torso)
 
+	# The monkey head overlaps the torso slightly so it visibly sits on the body.
+	_add_player_sphere(player, "Monkey Head", 0.245, Vector3(0.0, 0.735, -0.015), Color(0.48, 0.27, 0.16), Vector3(1.0, 0.96, 0.92))
+	_add_player_sphere(player, "Left Ear", 0.105, Vector3(-0.205, 0.79, 0.015), Color(0.48, 0.27, 0.16), Vector3(1.0, 1.12, 0.72))
+	_add_player_sphere(player, "Right Ear", 0.105, Vector3(0.205, 0.79, 0.015), Color(0.48, 0.27, 0.16), Vector3(1.0, 1.12, 0.72))
+	_add_player_sphere(player, "Muzzle", 0.115, Vector3(0.0, 0.685, -0.205), Color(0.72, 0.48, 0.31), Vector3(1.18, 0.75, 0.78))
+	_add_player_sphere(player, "Left Eye", 0.047, Vector3(-0.085, 0.79, -0.218), Color(0.97, 0.94, 0.82))
+	_add_player_sphere(player, "Right Eye", 0.047, Vector3(0.085, 0.79, -0.218), Color(0.97, 0.94, 0.82))
+	_add_player_sphere(player, "Left Pupil", 0.022, Vector3(-0.085, 0.79, -0.258), Color(0.035, 0.025, 0.02))
+	_add_player_sphere(player, "Right Pupil", 0.022, Vector3(0.085, 0.79, -0.258), Color(0.035, 0.025, 0.02))
+	_add_player_sphere(player, "Nose", 0.032, Vector3(0.0, 0.715, -0.292), Color(0.12, 0.065, 0.045), Vector3(1.25, 0.8, 0.65))
+
 	xr_origin = XROrigin3D.new()
 	xr_origin.name = "XROrigin3D"
 	player.add_child(xr_origin)
@@ -185,6 +200,37 @@ func _create_player() -> void:
 	previous_left_local = left_hand.position
 	previous_right_local = right_hand.position
 	hand_samples_ready = true
+
+
+func _handle_snap_turn() -> void:
+	if right_hand == null or not right_hand.get_is_active():
+		return
+
+	# The Quest right thumbstick produces one 45-degree turn per flick.
+	var stick := right_hand.get_vector2("primary")
+	if absf(stick.x) < SNAP_TURN_RELEASE:
+		snap_turn_armed = true
+		return
+
+	if snap_turn_armed and absf(stick.x) >= SNAP_TURN_THRESHOLD:
+		player.rotate_y(-signf(stick.x) * SNAP_TURN_ANGLE)
+		snap_turn_armed = false
+
+
+func _add_player_sphere(parent: Node3D, object_name: String, radius: float, local_position: Vector3, color: Color, visual_scale: Vector3 = Vector3.ONE) -> MeshInstance3D:
+	var visual := MeshInstance3D.new()
+	visual.name = object_name
+	var sphere := SphereMesh.new()
+	sphere.radius = radius
+	sphere.height = radius * 2.0
+	sphere.radial_segments = 16
+	sphere.rings = 10
+	visual.mesh = sphere
+	visual.position = local_position
+	visual.scale = visual_scale
+	visual.material_override = _make_material(color)
+	parent.add_child(visual)
+	return visual
 
 
 func _add_hand_visual(controller: XRController3D, color: Color) -> void:
@@ -230,6 +276,8 @@ func _create_arm(color: Color) -> MeshInstance3D:
 func _physics_process(delta: float) -> void:
 	if player == null or left_hand == null or right_hand == null:
 		return
+
+	_handle_snap_turn()
 
 	var push_velocity := Vector3.ZERO
 	var contact_count := 0
