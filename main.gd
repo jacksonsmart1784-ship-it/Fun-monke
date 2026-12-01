@@ -22,6 +22,8 @@ var previous_left_local: Vector3 = Vector3.ZERO
 var previous_right_local: Vector3 = Vector3.ZERO
 var hand_samples_ready: bool = false
 var snap_turn_armed: bool = true
+var head_visual_root: Node3D
+var neck_visual: MeshInstance3D
 
 
 func _ready() -> void:
@@ -155,17 +157,6 @@ func _create_player() -> void:
 	torso.material_override = _make_material(Color(0.48, 0.27, 0.16))
 	player.add_child(torso)
 
-	# The monkey head overlaps the torso slightly so it visibly sits on the body.
-	_add_player_sphere(player, "Monkey Head", 0.245, Vector3(0.0, 0.735, -0.015), Color(0.48, 0.27, 0.16), Vector3(1.0, 0.96, 0.92))
-	_add_player_sphere(player, "Left Ear", 0.105, Vector3(-0.205, 0.79, 0.015), Color(0.48, 0.27, 0.16), Vector3(1.0, 1.12, 0.72))
-	_add_player_sphere(player, "Right Ear", 0.105, Vector3(0.205, 0.79, 0.015), Color(0.48, 0.27, 0.16), Vector3(1.0, 1.12, 0.72))
-	_add_player_sphere(player, "Muzzle", 0.115, Vector3(0.0, 0.685, -0.205), Color(0.72, 0.48, 0.31), Vector3(1.18, 0.75, 0.78))
-	_add_player_sphere(player, "Left Eye", 0.047, Vector3(-0.085, 0.79, -0.218), Color(0.97, 0.94, 0.82))
-	_add_player_sphere(player, "Right Eye", 0.047, Vector3(0.085, 0.79, -0.218), Color(0.97, 0.94, 0.82))
-	_add_player_sphere(player, "Left Pupil", 0.022, Vector3(-0.085, 0.79, -0.258), Color(0.035, 0.025, 0.02))
-	_add_player_sphere(player, "Right Pupil", 0.022, Vector3(0.085, 0.79, -0.258), Color(0.035, 0.025, 0.02))
-	_add_player_sphere(player, "Nose", 0.032, Vector3(0.0, 0.715, -0.292), Color(0.12, 0.065, 0.045), Vector3(1.25, 0.8, 0.65))
-
 	xr_origin = XROrigin3D.new()
 	xr_origin.name = "XROrigin3D"
 	player.add_child(xr_origin)
@@ -174,6 +165,25 @@ func _create_player() -> void:
 	xr_camera.name = "XRCamera3D"
 	xr_camera.current = true
 	xr_origin.add_child(xr_camera)
+
+	# The head follows the headset pose. This keeps the rendered monkey head
+	# centered around the actual HMD viewpoint instead of leaving it at a fixed
+	# height on the grounded body.
+	head_visual_root = Node3D.new()
+	head_visual_root.name = "TrackedMonkeyHead"
+	xr_camera.add_child(head_visual_root)
+	_add_player_sphere(head_visual_root, "Monkey Head", 0.245, Vector3(0.0, -0.075, 0.055), Color(0.48, 0.27, 0.16), Vector3(1.0, 0.96, 0.92))
+	_add_player_sphere(head_visual_root, "Left Ear", 0.105, Vector3(-0.205, -0.035, 0.055), Color(0.48, 0.27, 0.16), Vector3(1.0, 1.12, 0.72))
+	_add_player_sphere(head_visual_root, "Right Ear", 0.105, Vector3(0.205, -0.035, 0.055), Color(0.48, 0.27, 0.16), Vector3(1.0, 1.12, 0.72))
+	_add_player_sphere(head_visual_root, "Muzzle", 0.115, Vector3(0.0, -0.145, -0.125), Color(0.72, 0.48, 0.31), Vector3(1.18, 0.75, 0.78))
+	_add_player_sphere(head_visual_root, "Left Eye", 0.047, Vector3(-0.085, -0.015, -0.165), Color(0.97, 0.94, 0.82))
+	_add_player_sphere(head_visual_root, "Right Eye", 0.047, Vector3(0.085, -0.015, -0.165), Color(0.97, 0.94, 0.82))
+	_add_player_sphere(head_visual_root, "Left Pupil", 0.022, Vector3(-0.085, -0.015, -0.205), Color(0.035, 0.025, 0.02))
+	_add_player_sphere(head_visual_root, "Right Pupil", 0.022, Vector3(0.085, -0.015, -0.205), Color(0.035, 0.025, 0.02))
+	_add_player_sphere(head_visual_root, "Nose", 0.032, Vector3(0.0, -0.115, -0.222), Color(0.12, 0.065, 0.045), Vector3(1.25, 0.8, 0.65))
+
+	# A short flexible-looking neck connects the grounded torso to the tracked head.
+	neck_visual = _create_neck()
 
 	left_hand = XRController3D.new()
 	left_hand.name = "LeftHand"
@@ -259,6 +269,37 @@ func _add_hand_visual(controller: XRController3D, color: Color) -> void:
 		controller.add_child(finger)
 
 
+func _create_neck() -> MeshInstance3D:
+	var neck := MeshInstance3D.new()
+	neck.name = "TrackedNeck"
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = 0.105
+	cylinder.bottom_radius = 0.16
+	cylinder.height = 1.0
+	cylinder.radial_segments = 12
+	neck.mesh = cylinder
+	neck.material_override = _make_material(Color(0.48, 0.27, 0.16))
+	player.add_child(neck)
+	return neck
+
+
+func _update_neck() -> void:
+	if neck_visual == null or xr_camera == null:
+		return
+
+	var neck_start := player.global_position + Vector3(0.0, 0.67, 0.0)
+	var neck_end := xr_camera.global_position + xr_camera.global_basis * Vector3(0.0, -0.29, 0.055)
+	var direction := neck_end - neck_start
+	var length := direction.length()
+	if length < 0.05:
+		neck_visual.visible = false
+		return
+
+	neck_visual.visible = true
+	var basis := Basis(Quaternion(Vector3.UP, direction.normalized())).scaled(Vector3(1.0, length, 1.0))
+	neck_visual.global_transform = Transform3D(basis, (neck_start + neck_end) * 0.5)
+
+
 func _create_arm(color: Color) -> MeshInstance3D:
 	var arm := MeshInstance3D.new()
 	arm.name = "MonkeyArm"
@@ -319,6 +360,7 @@ func _physics_process(delta: float) -> void:
 	previous_right_local = right_hand.position
 	_update_arm(left_arm, xr_origin.to_global(Vector3(-0.24, 0.62, 0.02)), left_hand)
 	_update_arm(right_arm, xr_origin.to_global(Vector3(0.24, 0.62, 0.02)), right_hand)
+	_update_neck()
 
 	if player.global_position.y < -8.0:
 		player.velocity = Vector3.ZERO
